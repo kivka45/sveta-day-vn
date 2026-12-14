@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Как хорошо и удобно быть Светой</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Atmospheric Snow Canvas -->
+    <canvas id="snow-canvas"></canvas>
+
+    <!-- Background Layers for Smooth Crossfade -->
+    <div id="bg-layer-a" class="bg-layer active"></div>
+    <div id="bg-layer-b" class="bg-layer"></div>
+    <div id="bg-vignette"></div>
+
+    <!-- Screen Flash / FX Layer -->
+    <div id="fx-flash"></div>
+
+    <!-- TITLE SCREEN -->
+    <section id="title-screen" class="screen active">
+      <div class="title-ornament-frame">
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+
+        <div class="title-layout">
+          <div class="title-text-col">
+            <div class="manhwa-badge">★ ОРИГИНАЛЬНАЯ ЗИМНЯЯ МАНХВА-НОВЕЛЛА ★</div>
+            <h1 class="main-title">
+              Как хорошо и удобно<br />
+              <span class="gold-accent">быть Светой</span>
+            </h1>
+            <p class="subtitle">
+              Том 1. Ледяное проклятие, Железная карета и Ночной рейд в R.E.P.O.
+            </p>
+
+            <div class="title-actions">
+              <button id="btn-start" class="rofan-btn primary">
+                <span>Начать день</span>
+                <span class="btn-arrow">✦</span>
+              </button>
+              <button id="btn-gallery-open" class="rofan-btn secondary">
+                <span>Галерея концовок</span>
+                <span id="gallery-count-badge" class="mini-badge">0/4</span>
+              </button>
+            </div>
+
+            <div class="title-footer-note">
+              Специальное издание от Влада • Удобно играть на телефоне и ПК
+            </div>
+          </div>
+
+          <div class="title-hero-col">
+            <div class="hero-portrait-aura"></div>
+            <img id="title-hero-img" src="assets/sprites/sveta_winter_smug.png" alt="Света" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY HUD & STAGE -->
+    <section id="play-screen" class="screen">
+      <!-- Top HUD -->
+      <header id="hud-bar">
+        <div class="hud-left">
+          <div id="chapter-pill" class="chapter-pill">ПРОЛОГ</div>
+          <div id="location-pill" class="location-pill">Родовое поместье • Утро</div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-item" title="Энергия">
+            <span class="stat-icon">⚡</span>
+            <div class="stat-meta">
+              <div class="stat-label-row">
+                <span>Энергия</span>
+                <span id="val-energy" class="stat-val">60</span>
+              </div>
+              <div class="stat-track">
+                <div id="bar-energy" class="stat-fill energy" style="width: 60%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-item" title="Вайб Злодейки (уверенность и красота)">
+            <span class="stat-icon">👑</span>
+            <div class="stat-meta">
+              <div class="stat-label-row">
+                <span>Вайб Злодейки</span>
+                <span id="val-villainess" class="stat-val">50</span>
+              </div>
+              <div class="stat-track">
+                <div id="bar-villainess" class="stat-fill villainess" style="width: 50%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-item" title="Карма Доброты">
+            <span class="stat-icon">💖</span>
+            <div class="stat-meta">
+              <div class="stat-label-row">
+                <span>Карма Доброты</span>
+                <span id="val-kindness" class="stat-val">50</span>
+              </div>
+              <div class="stat-track">
+                <div id="bar-kindness" class="stat-fill kindness" style="width: 50%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-controls">
+          <button id="btn-sound" class="icon-btn" title="Звук">🔊</button>
+          <button id="btn-menu" class="icon-btn" title="В главное меню">☰</button>
+        </div>
+      </header>
+
+      <!-- Floating Stat Delta Toasts -->
+      <div id="stat-toasts"></div>
+
+      <!-- Character Sprite Stage -->
+      <div id="char-stage">
+        <div id="char-wrapper" class="char-wrapper hidden">
+          <img id="char-sprite" src="" alt="Света" />
+        </div>
+        <!-- Secondary Speaker Avatar Card (for Sasha, Arina, Grandma, Vlad) -->
+        <div id="npc-card" class="npc-card hidden">
+          <div id="npc-avatar" class="npc-avatar"></div>
+          <div id="npc-role" class="npc-role"></div>
+        </div>
+      </div>
+
+      <!-- Dramatic Choices Container -->
+      <div id="choices-container" class="hidden"></div>
+
+      <!-- Dialogue Box -->
+      <div id="dialogue-box">
+        <div class="dialogue-ornament-line"></div>
+        <div id="speaker-tag" class="speaker-tag hidden">Света</div>
+        <div id="dialogue-text" class="dialogue-text"></div>
+        <div id="continue-hint" class="continue-hint">Нажмите дальше ✦</div>
+      </div>
+    </section>
+
+    <!-- CHAPTER TITLE CARD OVERLAY -->
+    <div id="chapter-overlay" class="overlay hidden">
+      <div class="chapter-card">
+        <div class="chapter-ornament">❖ ✦ ❖</div>
+        <div id="chapter-num" class="chapter-num">ГЛАВА I</div>
+        <h2 id="chapter-title" class="chapter-title">Ритуал идеальных стрелок</h2>
+        <p id="chapter-sub" class="chapter-sub">Зимнее утро начинается не с кофе...</p>
+        <div class="chapter-ornament">❖ ✦ ❖</div>
+      </div>
+    </div>
+
+    <!-- ROFAN SYSTEM WINDOW OVERLAY -->
+    <div id="system-overlay" class="overlay hidden">
+      <div class="system-window">
+        <div class="system-header">
+          <span class="system-tag">[ СИСТЕМА ]</span>
+          <span id="system-rank" class="system-rank">РАНГ S</span>
+        </div>
+        <h3 id="system-title" class="system-title">Внимание! Обнаружен Босс!</h3>
+        <p id="system-body" class="system-body"></p>
+        <div id="system-rewards" class="system-rewards"></div>
+        <button id="btn-system-ok" class="rofan-btn primary small">Принять судьбу ✦</button>
+      </div>
+    </div>
+
+    <!-- TELEGRAM PHONE OVERLAY (Chapter 3) -->
+    <div id="tg-overlay" class="overlay hidden">
+      <div class="tg-phone">
+        <div class="tg-header">
+          <div class="tg-avatar" id="tg-chat-avatar">А</div>
+          <div class="tg-chat-info">
+            <div class="tg-chat-name" id="tg-chat-name">Арина 💕</div>
+            <div class="tg-chat-status" id="tg-chat-status">печатает...</div>
+          </div>
+          <div class="tg-app-badge">Telegram</div>
+        </div>
+        <div id="tg-messages" class="tg-messages"></div>
+        <div id="tg-replies" class="tg-replies"></div>
+      </div>
+    </div>
+
+    <!-- ICE BALANCE MINI-GAME OVERLAY (Chapter 2) -->
+    <div id="ice-overlay" class="overlay hidden">
+      <div class="ice-modal">
+        <div class="system-header">
+          <span class="system-tag">[ МИНИ-ИГРА: ГОЛОЛЁД ]</span>
+          <span id="ice-timer" class="system-rank">10.0с</span>
+        </div>
+        <h3 class="system-title">Не поскользнись на пути к трамваю!</h3>
+        <p class="ice-desc">
+          Удерживай иконку Светы в золотой зоне, пока ледяной ветер тянет в стороны.<br />
+          Используй клавиши <strong>A / D</strong>, <strong>← / →</strong> или кнопки ниже.
+        </p>
+
+        <div class="ice-track">
+          <div class="ice-safe-zone"></div>
+          <div id="ice-marker" class="ice-marker" style="left: 50%">⛸️</div>
+        </div>
+
+        <div class="ice-stability-row">
+          <span>Равновесие:</span>
+          <div class="stat-track ice-hp-track">
+            <div id="ice-hp-fill" class="stat-fill villainess" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="ice-controls">
+          <button id="ice-btn-left" class="rofan-btn secondary small">← Влево</button>
+          <button id="ice-btn-right" class="rofan-btn secondary small">Вправо →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ICE TILES STEPPING MINI-GAME OVERLAY (Chapter 3) -->
+    <div id="tiles-overlay" class="overlay hidden">
+      <div class="ice-modal">
+        <div class="system-header">
+          <span class="system-tag">[ МИНИ-ИГРА: ТРОПА БЕЗ ЛЬДА ]</span>
+          <span id="tiles-step-badge" class="system-rank">ШАГ 1/6</span>
+        </div>
+        <h3 class="system-title">Наступай только на посыпанный песок!</h3>
+        <p class="ice-desc">
+          Трамвай вот-вот уедет! Быстро нажимай на безопасную плитку <strong>🏜️ Песок</strong> (или клавиши 1–3), обходя <strong>🧊 Гололёд</strong>!
+        </p>
+
+        <div class="tiles-timer-track">
+          <div id="tiles-timer-fill" class="stat-fill villainess" style="width: 100%"></div>
+        </div>
+
+        <div id="tiles-grid" class="tiles-grid"></div>
+
+        <div class="ice-stability-row">
+          <span>Удачных шагов:</span>
+          <span id="tiles-score" class="stat-val">0 / 6</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ICE DODGE LANE MINI-GAME OVERLAY (Chapter 6) -->
+    <div id="dodge-overlay" class="overlay hidden">
+      <div class="ice-modal">
+        <div class="system-header">
+          <span class="system-tag">[ МИНИ-ИГРА: ВЕЧЕРНИЙ КАТОК ]</span>
+          <span id="dodge-timer" class="system-rank">10.0с</span>
+        </div>
+        <h3 class="system-title">Увернись от гололёда и собери какао!</h3>
+        <p class="ice-desc">
+          Нажимай прямо на дорожку (или <strong>← / →</strong>), чтобы обходить <strong>🧊 лёд</strong> и ловить <strong>☕ какао</strong>!
+        </p>
+
+        <div id="dodge-arena" class="dodge-arena">
+          <div class="dodge-lane" data-lane="0"></div>
+          <div class="dodge-lane" data-lane="1"></div>
+          <div class="dodge-lane" data-lane="2"></div>
+          <div id="dodge-items"></div>
+          <div id="dodge-player" class="dodge-player" style="left: 50%">👑</div>
+        </div>
+
+        <div class="ice-stability-row">
+          <span>Равновесие:</span>
+          <div class="stat-track ice-hp-track">
+            <div id="dodge-hp-fill" class="stat-fill kindness" style="width: 100%"></div>
+          </div>
+          <span id="dodge-cocoa" class="stat-val">☕ 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R.E.P.O. STEALTH LOOT MINI-GAME OVERLAY (Chapter 7) -->
+    <div id="repo-overlay" class="overlay hidden">
+      <div class="ice-modal repo-modal">
+        <div class="system-header">
+          <span class="system-tag">[ МИНИ-ИГРА: R.E.P.O. ]</span>
+          <span id="repo-status-badge" class="system-rank">🟢 ТИХО — ТАЩИ!</span>
+        </div>
+        <h3 class="system-title">Дотащи тележку с лутом до эвакуации!</h3>
+        <p class="ice-desc">
+          Жми <strong>«Тащить лут»</strong> (или <strong>Пробел</strong>), пока монстр отвернулся (🟢).<br />
+          Как только статус станет <strong>🔴 МОНСТР СМОТРИТ!</strong> — замри и не жми!
+        </p>
+
+        <div class="repo-eye-box" id="repo-eye-box">
+          <div id="repo-eye-icon" class="repo-eye-icon">👀</div>
+          <div id="repo-eye-text" class="repo-eye-text">Монстр бродит в темноте...</div>
+        </div>
+
+        <div class="ice-stability-row">
+          <span>До эвакуации:</span>
+          <div class="stat-track ice-hp-track">
+            <div id="repo-progress-fill" class="stat-fill energy" style="width: 0%"></div>
+          </div>
+          <span id="repo-progress-val" class="stat-val">0%</span>
+        </div>
+
+        <div class="ice-stability-row">
+          <span>Целостность вазы:</span>
+          <div class="stat-track ice-hp-track">
+            <div id="repo-vase-fill" class="stat-fill kindness" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="ice-controls">
+          <button id="repo-btn-pull" class="rofan-btn primary">Тащить лут! (Пробел) 🛒</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ENDING SCREEN OVERLAY -->
+    <section id="ending-screen" class="screen">
+      <div class="ending-card">
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+
+        <div class="ending-layout">
+          <div class="ending-art-col">
+            <img id="ending-sprite" src="assets/sprites/sveta_home_happy.png" alt="Света" />
+          </div>
+          <div class="ending-info-col">
+            <div id="ending-badge" class="manhwa-badge">★ КОНЦОВКА 1 ИЗ 4 ★</div>
+            <h2 id="ending-title" class="ending-title">Императрица Уюта</h2>
+            <p id="ending-desc" class="ending-desc"></p>
+
+            <div id="ending-stats" class="ending-stats"></div>
+
+            <div class="ending-dedication">
+              <strong>P.S. от Влада:</strong> Света, ты реально крутая сестра — и в жизни, и в катке в R.E.P.O. Надеюсь, этот маленький манхва-день поднял тебе настроение! 💛
+            </div>
+
+            <div class="ending-actions">
+              <button id="btn-replay" class="rofan-btn primary">Прожить день заново ✦</button>
+              <button id="btn-ending-gallery" class="rofan-btn secondary">Галерея концовок</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ENDINGS GALLERY MODAL -->
+    <div id="gallery-overlay" class="overlay hidden">
+      <div class="gallery-modal">
+        <div class="system-header">
+          <span class="system-tag">[ ГАЛЕРЕЯ КОНЦОВОК ]</span>
+          <button id="btn-gallery-close" class="icon-btn">✕</button>
+        </div>
+        <h3 class="system-title">Все судьбы Светы</h3>
+        <div id="gallery-grid" class="gallery-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="story.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>
