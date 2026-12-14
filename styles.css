@@ -729,6 +729,9 @@ html, body {
 /* System Window */
 .system-window, .ice-modal, .gallery-modal {
   width: min(560px, 92vw);
+  max-height: 88dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: linear-gradient(160deg, rgba(16, 22, 46, 0.96), rgba(14, 10, 28, 0.98));
   border: 1.5px solid rgba(155, 214, 255, 0.65);
   border-radius: 16px;
@@ -1316,13 +1319,33 @@ html, body {
 /* Gallery */
 .gallery-modal {
   width: min(740px, 94vw);
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.gallery-sticky-head {
+  flex-shrink: 0;
 }
 
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-  margin-top: 12px;
+  gap: 12px;
+  margin-top: 10px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px;
+  flex: 1;
+  min-height: 0;
+}
+
+.gallery-footer {
+  flex-shrink: 0;
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
 }
 
 .gallery-item {

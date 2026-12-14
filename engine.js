@@ -2057,9 +2057,15 @@
   el.btnReplay.addEventListener('click', startGame);
   el.btnGalleryOpen.addEventListener('click', openGallery);
   el.btnEndingGallery.addEventListener('click', openGallery);
-  el.btnGalleryClose.addEventListener('click', () => {
+  const closeGallery = () => {
     SoundFX.click();
     el.galleryOverlay.classList.add('hidden');
+  };
+  el.btnGalleryClose.addEventListener('click', closeGallery);
+  const btnGalleryCloseBottom = $('btn-gallery-close-bottom');
+  if (btnGalleryCloseBottom) btnGalleryCloseBottom.addEventListener('click', closeGallery);
+  el.galleryOverlay.addEventListener('click', (e) => {
+    if (e.target === el.galleryOverlay) closeGallery();
   });
   el.btnMenu.addEventListener('click', () => {
     SoundFX.click();
