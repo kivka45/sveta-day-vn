@@ -69,6 +69,12 @@ const SoundFX = (() => {
     slip() {
       playTone(280, 0.18, 'sawtooth', 0.04, 0);
       playTone(170, 0.24, 'sawtooth', 0.04, 0.12);
+    },
+    ring() {
+      playTone(660, 0.12, 'sine', 0.07, 0);
+      playTone(880, 0.12, 'sine', 0.07, 0.14);
+      playTone(660, 0.12, 'sine', 0.07, 0.28);
+      playTone(880, 0.18, 'sine', 0.07, 0.42);
     }
   };
 })();

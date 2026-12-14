@@ -4,7 +4,7 @@
 
   const state = {
     nodeIndex: 0,
-    stats: { energy: 60, villainess: 50, kindness: 50 },
+    stats: { energy: 50, villainess: 40, kindness: 40 },
     flags: {},
     isTyping: false,
     fullTextHtml: '',
@@ -60,6 +60,28 @@
     tgStatus: $('tg-chat-status'),
     tgMessages: $('tg-messages'),
     tgReplies: $('tg-replies'),
+    callOverlay: $('call-overlay'),
+    callName: $('call-name'),
+    callStatus: $('call-status'),
+    callIncomingActions: $('call-incoming-actions'),
+    callBtnDecline: $('call-btn-decline'),
+    callBtnAccept: $('call-btn-accept'),
+    callActiveBody: $('call-active-body'),
+    callTranscript: $('call-transcript'),
+    callReplies: $('call-replies'),
+    alarmOverlay: $('alarm-overlay'),
+    alarmTimer: $('alarm-timer'),
+    alarmArena: $('alarm-arena'),
+    alarmCount: $('alarm-count'),
+    awakeOverlay: $('awake-overlay'),
+    awakeTimer: $('awake-timer'),
+    awakeArena: $('awake-arena'),
+    awakeHpFill: $('awake-hp-fill'),
+    rhythmOverlay: $('rhythm-overlay'),
+    rhythmStep: $('rhythm-step'),
+    rhythmMarker: $('rhythm-marker'),
+    rhythmScore: $('rhythm-score'),
+    rhythmBtnHit: $('rhythm-btn-hit'),
     iceOverlay: $('ice-overlay'),
     iceTimer: $('ice-timer'),
     iceMarker: $('ice-marker'),
@@ -507,6 +529,358 @@
     rafId = requestAnimationFrame(loop);
   }
 
+  // ==================== PHONE CALL FROM MOM ====================
+  function showPhoneCall(node) {
+    state.waitingOverlay = true;
+    el.callName.textContent = node.caller || 'Мама ❤️';
+    el.callStatus.textContent = 'Входящий вызов...';
+    el.callIncomingActions.classList.remove('hidden');
+    el.callActiveBody.classList.add('hidden');
+    el.callTranscript.innerHTML = '';
+    el.callReplies.innerHTML = '';
+    el.callOverlay.classList.remove('hidden');
+
+    SoundFX.ring();
+    let ringInterval = setInterval(() => SoundFX.ring(), 1800);
+    let secInterval = null;
+
+    function stopTimers() {
+      clearInterval(ringInterval);
+      clearInterval(secInterval);
+    }
+
+    el.callBtnDecline.onclick = () => {
+      stopTimers();
+      SoundFX.slip();
+      el.callOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+      applyEffects(node.declineEffects || { kindness: -12, energy: 6 });
+      showLine(node.declineLine || {
+        sprite: 'assets/sprites/sveta_home_shock.png',
+        speaker: 'Света',
+        text: 'Ой, сбросила… Мама точно через минуту перезвонит и спросит, всё ли у меня в порядке! Надо будет обязательно написать ей.'
+      });
+    };
+
+    el.callBtnAccept.onclick = () => {
+      stopTimers();
+      SoundFX.choice();
+      el.callIncomingActions.classList.add('hidden');
+      el.callActiveBody.classList.remove('hidden');
+      let secs = 0;
+      el.callStatus.textContent = '00:00';
+      secInterval = setInterval(() => {
+        secs += 1;
+        el.callStatus.textContent = `00:${String(secs).padStart(2, '0')}`;
+      }, 1000);
+
+      let delay = 200;
+      node.lines.forEach((txt) => {
+        setTimeout(() => {
+          const div = document.createElement('div');
+          div.className = 'tg-msg in';
+          div.innerHTML = `<div class="tg-sender">${node.caller || 'Мама ❤️'}</div>${txt}`;
+          el.callTranscript.appendChild(div);
+          el.callTranscript.scrollTop = el.callTranscript.scrollHeight;
+        }, delay);
+        delay += 600;
+      });
+
+      setTimeout(() => {
+        node.replies.forEach((rep) => {
+          const btn = document.createElement('button');
+          btn.className = 'tg-reply-btn';
+          btn.textContent = rep.text;
+          btn.onclick = () => {
+            SoundFX.choice();
+            el.callReplies.innerHTML = '';
+            const outDiv = document.createElement('div');
+            outDiv.className = 'tg-msg out';
+            outDiv.textContent = rep.text;
+            el.callTranscript.appendChild(outDiv);
+            applyEffects(rep.effects);
+
+            setTimeout(() => {
+              const momEnd = document.createElement('div');
+              momEnd.className = 'tg-msg in';
+              momEnd.innerHTML = `<div class="tg-sender">${node.caller || 'Мама ❤️'}</div>${rep.momReply}`;
+              el.callTranscript.appendChild(momEnd);
+              el.callTranscript.scrollTop = el.callTranscript.scrollHeight;
+
+              const hangBtn = document.createElement('button');
+              hangBtn.className = 'rofan-btn primary small';
+              hangBtn.textContent = 'Положить трубку ✦';
+              hangBtn.onclick = () => {
+                stopTimers();
+                SoundFX.click();
+                el.callOverlay.classList.add('hidden');
+                state.waitingOverlay = false;
+                nextNode();
+              };
+              el.callReplies.appendChild(hangBtn);
+            }, 500);
+          };
+          el.callReplies.appendChild(btn);
+        });
+      }, delay);
+    };
+  }
+
+  // ==================== MINI-GAME: MORNING ALARMS ====================
+  function runAlarmMinigame() {
+    state.waitingOverlay = true;
+    el.alarmOverlay.classList.remove('hidden');
+
+    const goal = 5;
+    let count = 0;
+    let timeLeft = 7.0;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    function spawnAlarm() {
+      el.alarmArena.innerHTML = '';
+      if (count >= goal) {
+        finish(true);
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.className = 'tap-target';
+      btn.textContent = '⏰';
+      btn.style.left = `${15 + Math.random() * 70}%`;
+      btn.style.top = `${20 + Math.random() * 60}%`;
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        if (finished) return;
+        SoundFX.choice();
+        count += 1;
+        el.alarmCount.textContent = `${count} / ${goal}`;
+        spawnAlarm();
+      };
+      el.alarmArena.appendChild(btn);
+    }
+
+    function finish(won) {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      el.alarmOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (won) {
+        applyEffects({ energy: 10, villainess: 8 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_neutral.png',
+          speaker: 'Света',
+          text: 'Все пять будильников обезврежены за рекордное время! Утро начинается с чистой победы.'
+        });
+      } else {
+        applyEffects({ energy: -14, villainess: -6 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_shock.png',
+          fx: 'shake',
+          speaker: 'Света',
+          text: 'Ууух, они звонили слишком долго! Половина утренней маны сгорела ещё до того, как я встала с кровати…'
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      timeLeft = Math.max(0, timeLeft - dt);
+      el.alarmTimer.textContent = `${timeLeft.toFixed(1)}с`;
+      if (timeLeft <= 0) {
+        finish(false);
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    el.alarmCount.textContent = `0 / ${goal}`;
+    spawnAlarm();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== MINI-GAME: STAY AWAKE IN LECTURE ====================
+  function runAwakeMinigame() {
+    state.waitingOverlay = true;
+    el.awakeOverlay.classList.remove('hidden');
+
+    let hp = 68;
+    let timeLeft = 9.0;
+    let spawnTimer = 0.15;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    el.awakeArena.innerHTML = '';
+
+    function spawnBubble() {
+      const isGood = Math.random() < 0.68;
+      const btn = document.createElement('button');
+      btn.className = `tap-target ${isGood ? 'good' : 'bad'}`;
+      btn.textContent = isGood ? (Math.random() < 0.5 ? '☕' : '⚡') : '💤';
+      btn.style.left = `${14 + Math.random() * 72}%`;
+      btn.style.top = `${18 + Math.random() * 64}%`;
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        if (finished) return;
+        if (isGood) {
+          SoundFX.choice();
+          hp = Math.min(100, hp + 15);
+        } else {
+          SoundFX.slip();
+          hp = Math.max(0, hp - 22);
+        }
+        btn.remove();
+      };
+      el.awakeArena.appendChild(btn);
+      setTimeout(() => btn.remove(), 1450);
+    }
+
+    function finish(won) {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      el.awakeArena.innerHTML = '';
+      el.awakeOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (won) {
+        applyEffects({ energy: 8, villainess: 10 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_neutral.png',
+          speaker: 'Света',
+          text: 'Выдержала всю лекцию с безупречной осанкой и ни разу не зевнула! Преподаватель явно впечатлён.'
+        });
+      } else {
+        applyEffects({ energy: -14, villainess: -8 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_shock.png',
+          fx: 'shake',
+          speaker: 'Света',
+          text: 'Клевала носом последние десять минут и чуть не заснула прямо на конспекте… Ну и скукотища была!'
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      timeLeft = Math.max(0, timeLeft - dt);
+      hp = Math.max(0, hp - 14 * dt);
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnBubble();
+        spawnTimer = 0.62;
+      }
+      el.awakeTimer.textContent = `${timeLeft.toFixed(1)}с`;
+      el.awakeHpFill.style.width = `${hp}%`;
+
+      if (hp <= 0) {
+        finish(false);
+        return;
+      }
+      if (timeLeft <= 0) {
+        finish(true);
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== MINI-GAME: SERGEY LAZAREV RHYTHM ====================
+  function runRhythmMinigame() {
+    state.waitingOverlay = true;
+    el.rhythmOverlay.classList.remove('hidden');
+
+    const total = 5;
+    let note = 1;
+    let score = 0;
+    let pos = 8;
+    let dir = 1;
+    let speed = 78;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    function updateLabels() {
+      el.rhythmStep.textContent = `НОТА ${Math.min(note, total)}/${total}`;
+      el.rhythmScore.textContent = `${score} / ${total}`;
+    }
+
+    function hit() {
+      if (finished) return;
+      if (pos >= 30 && pos <= 70) {
+        score += 1;
+        SoundFX.choice();
+      } else {
+        SoundFX.slip();
+      }
+      note += 1;
+      speed += 14;
+      pos = dir > 0 ? 8 : 92;
+      if (note > total) {
+        finish();
+      } else {
+        updateLabels();
+      }
+    }
+
+    const onKeyDown = (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        hit();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    el.rhythmBtnHit.onclick = hit;
+
+    function finish() {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      el.rhythmBtnHit.onclick = null;
+      el.rhythmOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (score >= 4) {
+        applyEffects({ villainess: 14, energy: 10 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_happy.png',
+          npc: { avatar: '💙', name: 'Саша', sub: 'Аплодирует' },
+          speaker: 'Саша',
+          text: `ОГО, ${score} из ${total} в самую ноту!! Сергей Лазарев бы лично позвал тебя на подпевку! Браво!!`
+        });
+      } else {
+        applyEffects({ kindness: 8, villainess: -6 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_happy.png',
+          npc: { avatar: '👵', name: 'Бабушка', sub: 'Смеётся' },
+          speaker: 'Бабушка',
+          text: `Ой, повеселили меня (${score} из ${total})! Зато от души спела, аж теплее дома стало!`
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      pos += dir * speed * dt;
+      if (pos >= 94) { pos = 94; dir = -1; }
+      if (pos <= 6) { pos = 6; dir = 1; }
+      el.rhythmMarker.style.left = `${pos}%`;
+      rafId = requestAnimationFrame(loop);
+    }
+
+    updateLabels();
+    rafId = requestAnimationFrame(loop);
+  }
+
   // ==================== ANTI-ICE MINI-GAME 2: TILES ====================
   function runTilesMinigame() {
     state.waitingOverlay = true;
@@ -603,6 +977,358 @@
     }
 
     renderStep();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== PHONE CALL FROM MOM ====================
+  function showPhoneCall(node) {
+    state.waitingOverlay = true;
+    el.callName.textContent = node.caller || 'Мама ❤️';
+    el.callStatus.textContent = 'Входящий вызов...';
+    el.callIncomingActions.classList.remove('hidden');
+    el.callActiveBody.classList.add('hidden');
+    el.callTranscript.innerHTML = '';
+    el.callReplies.innerHTML = '';
+    el.callOverlay.classList.remove('hidden');
+
+    SoundFX.ring();
+    let ringInterval = setInterval(() => SoundFX.ring(), 1800);
+    let secInterval = null;
+
+    function stopTimers() {
+      clearInterval(ringInterval);
+      clearInterval(secInterval);
+    }
+
+    el.callBtnDecline.onclick = () => {
+      stopTimers();
+      SoundFX.slip();
+      el.callOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+      applyEffects(node.declineEffects || { kindness: -12, energy: 6 });
+      showLine(node.declineLine || {
+        sprite: 'assets/sprites/sveta_home_shock.png',
+        speaker: 'Света',
+        text: 'Ой, сбросила… Мама точно через минуту перезвонит и спросит, всё ли у меня в порядке! Надо будет обязательно написать ей.'
+      });
+    };
+
+    el.callBtnAccept.onclick = () => {
+      stopTimers();
+      SoundFX.choice();
+      el.callIncomingActions.classList.add('hidden');
+      el.callActiveBody.classList.remove('hidden');
+      let secs = 0;
+      el.callStatus.textContent = '00:00';
+      secInterval = setInterval(() => {
+        secs += 1;
+        el.callStatus.textContent = `00:${String(secs).padStart(2, '0')}`;
+      }, 1000);
+
+      let delay = 200;
+      node.lines.forEach((txt) => {
+        setTimeout(() => {
+          const div = document.createElement('div');
+          div.className = 'tg-msg in';
+          div.innerHTML = `<div class="tg-sender">${node.caller || 'Мама ❤️'}</div>${txt}`;
+          el.callTranscript.appendChild(div);
+          el.callTranscript.scrollTop = el.callTranscript.scrollHeight;
+        }, delay);
+        delay += 600;
+      });
+
+      setTimeout(() => {
+        node.replies.forEach((rep) => {
+          const btn = document.createElement('button');
+          btn.className = 'tg-reply-btn';
+          btn.textContent = rep.text;
+          btn.onclick = () => {
+            SoundFX.choice();
+            el.callReplies.innerHTML = '';
+            const outDiv = document.createElement('div');
+            outDiv.className = 'tg-msg out';
+            outDiv.textContent = rep.text;
+            el.callTranscript.appendChild(outDiv);
+            applyEffects(rep.effects);
+
+            setTimeout(() => {
+              const momEnd = document.createElement('div');
+              momEnd.className = 'tg-msg in';
+              momEnd.innerHTML = `<div class="tg-sender">${node.caller || 'Мама ❤️'}</div>${rep.momReply}`;
+              el.callTranscript.appendChild(momEnd);
+              el.callTranscript.scrollTop = el.callTranscript.scrollHeight;
+
+              const hangBtn = document.createElement('button');
+              hangBtn.className = 'rofan-btn primary small';
+              hangBtn.textContent = 'Положить трубку ✦';
+              hangBtn.onclick = () => {
+                stopTimers();
+                SoundFX.click();
+                el.callOverlay.classList.add('hidden');
+                state.waitingOverlay = false;
+                nextNode();
+              };
+              el.callReplies.appendChild(hangBtn);
+            }, 500);
+          };
+          el.callReplies.appendChild(btn);
+        });
+      }, delay);
+    };
+  }
+
+  // ==================== MINI-GAME: MORNING ALARMS ====================
+  function runAlarmMinigame() {
+    state.waitingOverlay = true;
+    el.alarmOverlay.classList.remove('hidden');
+
+    const goal = 5;
+    let count = 0;
+    let timeLeft = 7.0;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    function spawnAlarm() {
+      el.alarmArena.innerHTML = '';
+      if (count >= goal) {
+        finish(true);
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.className = 'tap-target';
+      btn.textContent = '⏰';
+      btn.style.left = `${15 + Math.random() * 70}%`;
+      btn.style.top = `${20 + Math.random() * 60}%`;
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        if (finished) return;
+        SoundFX.choice();
+        count += 1;
+        el.alarmCount.textContent = `${count} / ${goal}`;
+        spawnAlarm();
+      };
+      el.alarmArena.appendChild(btn);
+    }
+
+    function finish(won) {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      el.alarmOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (won) {
+        applyEffects({ energy: 10, villainess: 8 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_neutral.png',
+          speaker: 'Света',
+          text: 'Все пять будильников обезврежены за рекордное время! Утро начинается с чистой победы.'
+        });
+      } else {
+        applyEffects({ energy: -14, villainess: -6 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_shock.png',
+          fx: 'shake',
+          speaker: 'Света',
+          text: 'Ууух, они звонили слишком долго! Половина утренней маны сгорела ещё до того, как я встала с кровати…'
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      timeLeft = Math.max(0, timeLeft - dt);
+      el.alarmTimer.textContent = `${timeLeft.toFixed(1)}с`;
+      if (timeLeft <= 0) {
+        finish(false);
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    el.alarmCount.textContent = `0 / ${goal}`;
+    spawnAlarm();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== MINI-GAME: STAY AWAKE IN LECTURE ====================
+  function runAwakeMinigame() {
+    state.waitingOverlay = true;
+    el.awakeOverlay.classList.remove('hidden');
+
+    let hp = 68;
+    let timeLeft = 9.0;
+    let spawnTimer = 0.15;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    el.awakeArena.innerHTML = '';
+
+    function spawnBubble() {
+      const isGood = Math.random() < 0.68;
+      const btn = document.createElement('button');
+      btn.className = `tap-target ${isGood ? 'good' : 'bad'}`;
+      btn.textContent = isGood ? (Math.random() < 0.5 ? '☕' : '⚡') : '💤';
+      btn.style.left = `${14 + Math.random() * 72}%`;
+      btn.style.top = `${18 + Math.random() * 64}%`;
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        if (finished) return;
+        if (isGood) {
+          SoundFX.choice();
+          hp = Math.min(100, hp + 15);
+        } else {
+          SoundFX.slip();
+          hp = Math.max(0, hp - 22);
+        }
+        btn.remove();
+      };
+      el.awakeArena.appendChild(btn);
+      setTimeout(() => btn.remove(), 1450);
+    }
+
+    function finish(won) {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      el.awakeArena.innerHTML = '';
+      el.awakeOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (won) {
+        applyEffects({ energy: 8, villainess: 10 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_neutral.png',
+          speaker: 'Света',
+          text: 'Выдержала всю лекцию с безупречной осанкой и ни разу не зевнула! Преподаватель явно впечатлён.'
+        });
+      } else {
+        applyEffects({ energy: -14, villainess: -8 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_shock.png',
+          fx: 'shake',
+          speaker: 'Света',
+          text: 'Клевала носом последние десять минут и чуть не заснула прямо на конспекте… Ну и скукотища была!'
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      timeLeft = Math.max(0, timeLeft - dt);
+      hp = Math.max(0, hp - 14 * dt);
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnBubble();
+        spawnTimer = 0.62;
+      }
+      el.awakeTimer.textContent = `${timeLeft.toFixed(1)}с`;
+      el.awakeHpFill.style.width = `${hp}%`;
+
+      if (hp <= 0) {
+        finish(false);
+        return;
+      }
+      if (timeLeft <= 0) {
+        finish(true);
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== MINI-GAME: SERGEY LAZAREV RHYTHM ====================
+  function runRhythmMinigame() {
+    state.waitingOverlay = true;
+    el.rhythmOverlay.classList.remove('hidden');
+
+    const total = 5;
+    let note = 1;
+    let score = 0;
+    let pos = 8;
+    let dir = 1;
+    let speed = 78;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    function updateLabels() {
+      el.rhythmStep.textContent = `НОТА ${Math.min(note, total)}/${total}`;
+      el.rhythmScore.textContent = `${score} / ${total}`;
+    }
+
+    function hit() {
+      if (finished) return;
+      if (pos >= 30 && pos <= 70) {
+        score += 1;
+        SoundFX.choice();
+      } else {
+        SoundFX.slip();
+      }
+      note += 1;
+      speed += 14;
+      pos = dir > 0 ? 8 : 92;
+      if (note > total) {
+        finish();
+      } else {
+        updateLabels();
+      }
+    }
+
+    const onKeyDown = (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        hit();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    el.rhythmBtnHit.onclick = hit;
+
+    function finish() {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      el.rhythmBtnHit.onclick = null;
+      el.rhythmOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (score >= 4) {
+        applyEffects({ villainess: 14, energy: 10 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_happy.png',
+          npc: { avatar: '💙', name: 'Саша', sub: 'Аплодирует' },
+          speaker: 'Саша',
+          text: `ОГО, ${score} из ${total} в самую ноту!! Сергей Лазарев бы лично позвал тебя на подпевку! Браво!!`
+        });
+      } else {
+        applyEffects({ kindness: 8, villainess: -6 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_happy.png',
+          npc: { avatar: '👵', name: 'Бабушка', sub: 'Смеётся' },
+          speaker: 'Бабушка',
+          text: `Ой, повеселили меня (${score} из ${total})! Зато от души спела, аж теплее дома стало!`
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      pos += dir * speed * dt;
+      if (pos >= 94) { pos = 94; dir = -1; }
+      if (pos <= 6) { pos = 6; dir = 1; }
+      el.rhythmMarker.style.left = `${pos}%`;
+      rafId = requestAnimationFrame(loop);
+    }
+
+    updateLabels();
     rafId = requestAnimationFrame(loop);
   }
 
@@ -724,6 +1450,358 @@
       rafId = requestAnimationFrame(loop);
     }
 
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== PHONE CALL FROM MOM ====================
+  function showPhoneCall(node) {
+    state.waitingOverlay = true;
+    el.callName.textContent = node.caller || 'Мама ❤️';
+    el.callStatus.textContent = 'Входящий вызов...';
+    el.callIncomingActions.classList.remove('hidden');
+    el.callActiveBody.classList.add('hidden');
+    el.callTranscript.innerHTML = '';
+    el.callReplies.innerHTML = '';
+    el.callOverlay.classList.remove('hidden');
+
+    SoundFX.ring();
+    let ringInterval = setInterval(() => SoundFX.ring(), 1800);
+    let secInterval = null;
+
+    function stopTimers() {
+      clearInterval(ringInterval);
+      clearInterval(secInterval);
+    }
+
+    el.callBtnDecline.onclick = () => {
+      stopTimers();
+      SoundFX.slip();
+      el.callOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+      applyEffects(node.declineEffects || { kindness: -12, energy: 6 });
+      showLine(node.declineLine || {
+        sprite: 'assets/sprites/sveta_home_shock.png',
+        speaker: 'Света',
+        text: 'Ой, сбросила… Мама точно через минуту перезвонит и спросит, всё ли у меня в порядке! Надо будет обязательно написать ей.'
+      });
+    };
+
+    el.callBtnAccept.onclick = () => {
+      stopTimers();
+      SoundFX.choice();
+      el.callIncomingActions.classList.add('hidden');
+      el.callActiveBody.classList.remove('hidden');
+      let secs = 0;
+      el.callStatus.textContent = '00:00';
+      secInterval = setInterval(() => {
+        secs += 1;
+        el.callStatus.textContent = `00:${String(secs).padStart(2, '0')}`;
+      }, 1000);
+
+      let delay = 200;
+      node.lines.forEach((txt) => {
+        setTimeout(() => {
+          const div = document.createElement('div');
+          div.className = 'tg-msg in';
+          div.innerHTML = `<div class="tg-sender">${node.caller || 'Мама ❤️'}</div>${txt}`;
+          el.callTranscript.appendChild(div);
+          el.callTranscript.scrollTop = el.callTranscript.scrollHeight;
+        }, delay);
+        delay += 600;
+      });
+
+      setTimeout(() => {
+        node.replies.forEach((rep) => {
+          const btn = document.createElement('button');
+          btn.className = 'tg-reply-btn';
+          btn.textContent = rep.text;
+          btn.onclick = () => {
+            SoundFX.choice();
+            el.callReplies.innerHTML = '';
+            const outDiv = document.createElement('div');
+            outDiv.className = 'tg-msg out';
+            outDiv.textContent = rep.text;
+            el.callTranscript.appendChild(outDiv);
+            applyEffects(rep.effects);
+
+            setTimeout(() => {
+              const momEnd = document.createElement('div');
+              momEnd.className = 'tg-msg in';
+              momEnd.innerHTML = `<div class="tg-sender">${node.caller || 'Мама ❤️'}</div>${rep.momReply}`;
+              el.callTranscript.appendChild(momEnd);
+              el.callTranscript.scrollTop = el.callTranscript.scrollHeight;
+
+              const hangBtn = document.createElement('button');
+              hangBtn.className = 'rofan-btn primary small';
+              hangBtn.textContent = 'Положить трубку ✦';
+              hangBtn.onclick = () => {
+                stopTimers();
+                SoundFX.click();
+                el.callOverlay.classList.add('hidden');
+                state.waitingOverlay = false;
+                nextNode();
+              };
+              el.callReplies.appendChild(hangBtn);
+            }, 500);
+          };
+          el.callReplies.appendChild(btn);
+        });
+      }, delay);
+    };
+  }
+
+  // ==================== MINI-GAME: MORNING ALARMS ====================
+  function runAlarmMinigame() {
+    state.waitingOverlay = true;
+    el.alarmOverlay.classList.remove('hidden');
+
+    const goal = 5;
+    let count = 0;
+    let timeLeft = 7.0;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    function spawnAlarm() {
+      el.alarmArena.innerHTML = '';
+      if (count >= goal) {
+        finish(true);
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.className = 'tap-target';
+      btn.textContent = '⏰';
+      btn.style.left = `${15 + Math.random() * 70}%`;
+      btn.style.top = `${20 + Math.random() * 60}%`;
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        if (finished) return;
+        SoundFX.choice();
+        count += 1;
+        el.alarmCount.textContent = `${count} / ${goal}`;
+        spawnAlarm();
+      };
+      el.alarmArena.appendChild(btn);
+    }
+
+    function finish(won) {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      el.alarmOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (won) {
+        applyEffects({ energy: 10, villainess: 8 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_neutral.png',
+          speaker: 'Света',
+          text: 'Все пять будильников обезврежены за рекордное время! Утро начинается с чистой победы.'
+        });
+      } else {
+        applyEffects({ energy: -14, villainess: -6 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_shock.png',
+          fx: 'shake',
+          speaker: 'Света',
+          text: 'Ууух, они звонили слишком долго! Половина утренней маны сгорела ещё до того, как я встала с кровати…'
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      timeLeft = Math.max(0, timeLeft - dt);
+      el.alarmTimer.textContent = `${timeLeft.toFixed(1)}с`;
+      if (timeLeft <= 0) {
+        finish(false);
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    el.alarmCount.textContent = `0 / ${goal}`;
+    spawnAlarm();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== MINI-GAME: STAY AWAKE IN LECTURE ====================
+  function runAwakeMinigame() {
+    state.waitingOverlay = true;
+    el.awakeOverlay.classList.remove('hidden');
+
+    let hp = 68;
+    let timeLeft = 9.0;
+    let spawnTimer = 0.15;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    el.awakeArena.innerHTML = '';
+
+    function spawnBubble() {
+      const isGood = Math.random() < 0.68;
+      const btn = document.createElement('button');
+      btn.className = `tap-target ${isGood ? 'good' : 'bad'}`;
+      btn.textContent = isGood ? (Math.random() < 0.5 ? '☕' : '⚡') : '💤';
+      btn.style.left = `${14 + Math.random() * 72}%`;
+      btn.style.top = `${18 + Math.random() * 64}%`;
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        if (finished) return;
+        if (isGood) {
+          SoundFX.choice();
+          hp = Math.min(100, hp + 15);
+        } else {
+          SoundFX.slip();
+          hp = Math.max(0, hp - 22);
+        }
+        btn.remove();
+      };
+      el.awakeArena.appendChild(btn);
+      setTimeout(() => btn.remove(), 1450);
+    }
+
+    function finish(won) {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      el.awakeArena.innerHTML = '';
+      el.awakeOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (won) {
+        applyEffects({ energy: 8, villainess: 10 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_neutral.png',
+          speaker: 'Света',
+          text: 'Выдержала всю лекцию с безупречной осанкой и ни разу не зевнула! Преподаватель явно впечатлён.'
+        });
+      } else {
+        applyEffects({ energy: -14, villainess: -8 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_shock.png',
+          fx: 'shake',
+          speaker: 'Света',
+          text: 'Клевала носом последние десять минут и чуть не заснула прямо на конспекте… Ну и скукотища была!'
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      timeLeft = Math.max(0, timeLeft - dt);
+      hp = Math.max(0, hp - 14 * dt);
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnBubble();
+        spawnTimer = 0.62;
+      }
+      el.awakeTimer.textContent = `${timeLeft.toFixed(1)}с`;
+      el.awakeHpFill.style.width = `${hp}%`;
+
+      if (hp <= 0) {
+        finish(false);
+        return;
+      }
+      if (timeLeft <= 0) {
+        finish(true);
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== MINI-GAME: SERGEY LAZAREV RHYTHM ====================
+  function runRhythmMinigame() {
+    state.waitingOverlay = true;
+    el.rhythmOverlay.classList.remove('hidden');
+
+    const total = 5;
+    let note = 1;
+    let score = 0;
+    let pos = 8;
+    let dir = 1;
+    let speed = 78;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    function updateLabels() {
+      el.rhythmStep.textContent = `НОТА ${Math.min(note, total)}/${total}`;
+      el.rhythmScore.textContent = `${score} / ${total}`;
+    }
+
+    function hit() {
+      if (finished) return;
+      if (pos >= 30 && pos <= 70) {
+        score += 1;
+        SoundFX.choice();
+      } else {
+        SoundFX.slip();
+      }
+      note += 1;
+      speed += 14;
+      pos = dir > 0 ? 8 : 92;
+      if (note > total) {
+        finish();
+      } else {
+        updateLabels();
+      }
+    }
+
+    const onKeyDown = (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        hit();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    el.rhythmBtnHit.onclick = hit;
+
+    function finish() {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      el.rhythmBtnHit.onclick = null;
+      el.rhythmOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (score >= 4) {
+        applyEffects({ villainess: 14, energy: 10 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_happy.png',
+          npc: { avatar: '💙', name: 'Саша', sub: 'Аплодирует' },
+          speaker: 'Саша',
+          text: `ОГО, ${score} из ${total} в самую ноту!! Сергей Лазарев бы лично позвал тебя на подпевку! Браво!!`
+        });
+      } else {
+        applyEffects({ kindness: 8, villainess: -6 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_happy.png',
+          npc: { avatar: '👵', name: 'Бабушка', sub: 'Смеётся' },
+          speaker: 'Бабушка',
+          text: `Ой, повеселили меня (${score} из ${total})! Зато от души спела, аж теплее дома стало!`
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      pos += dir * speed * dt;
+      if (pos >= 94) { pos = 94; dir = -1; }
+      if (pos <= 6) { pos = 6; dir = 1; }
+      el.rhythmMarker.style.left = `${pos}%`;
+      rafId = requestAnimationFrame(loop);
+    }
+
+    updateLabels();
     rafId = requestAnimationFrame(loop);
   }
 
@@ -853,18 +1931,28 @@
   function showEnding() {
     SoundFX.ending();
     const { energy, villainess, kindness } = state.stats;
-    let chosen = STORY.endings[3]; // True ending default
+    const maxStat = Math.max(energy, villainess, kindness);
+    const minStat = Math.min(energy, villainess, kindness);
 
-    if (energy >= 72 && villainess >= 72 && kindness >= 72) {
-      chosen = STORY.endings[3]; // True balanced ending
-    } else if (state.flags.clutch && energy >= villainess && energy >= kindness) {
-      chosen = STORY.endings[2]; // Gamer ending
-    } else if (villainess >= kindness && villainess >= energy) {
-      chosen = STORY.endings[0]; // Villainess ending
-    } else if (kindness >= villainess && kindness >= energy) {
-      chosen = STORY.endings[1]; // Kindness ending
+    let chosen;
+    if (energy <= 34) {
+      // Ending 5: Cozy Blanket / Exhausted
+      chosen = STORY.endings[4];
+    } else if (energy >= 62 && villainess >= 62 && kindness >= 62 && (maxStat - minStat <= 14)) {
+      // Ending 4: True Balanced Ending (requires balancing all 3 stats!)
+      chosen = STORY.endings[3];
+    } else if (
+      (energy > villainess && energy > kindness) ||
+      (state.flags.clutch && energy >= villainess - 4 && energy >= kindness - 4)
+    ) {
+      // Ending 3: R.E.P.O. Gamer Legend
+      chosen = STORY.endings[2];
+    } else if (villainess > kindness || (villainess === kindness && state.flags.boss)) {
+      // Ending 1: Villainess Chic
+      chosen = STORY.endings[0];
     } else {
-      chosen = STORY.endings[2]; // Gamer ending
+      // Ending 2: Kindness / Telegram Saint
+      chosen = STORY.endings[1];
     }
 
     unlockEnding(chosen.id);
@@ -903,6 +1991,18 @@
       case 'telegram':
         showTelegram(node);
         break;
+      case 'phone_call':
+        showPhoneCall(node);
+        break;
+      case 'minigame_alarm':
+        runAlarmMinigame();
+        break;
+      case 'minigame_awake':
+        runAwakeMinigame();
+        break;
+      case 'minigame_rhythm':
+        runRhythmMinigame();
+        break;
       case 'minigame_ice':
         runIceMinigame();
         break;
@@ -940,7 +2040,7 @@
   function startGame() {
     SoundFX.choice();
     state.nodeIndex = 0;
-    state.stats = { energy: 60, villainess: 50, kindness: 50 };
+    state.stats = { energy: 50, villainess: 40, kindness: 40 };
     state.flags = {};
     state.waitingChoice = false;
     state.waitingOverlay = false;

@@ -1091,6 +1091,156 @@ html, body {
   filter: drop-shadow(0 0 10px rgba(251, 229, 162, 0.8));
 }
 
+/* Phone Call from Mom */
+.call-phone {
+  width: min(400px, 92vw);
+  min-height: min(520px, 82dvh);
+  max-height: 86dvh;
+  background: linear-gradient(165deg, #1b1530 0%, #0d0a1a 100%);
+  border: 2px solid rgba(217, 178, 95, 0.65);
+  border-radius: 28px;
+  padding: 28px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+}
+
+.call-top {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.call-pulse-ring {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+  background: rgba(217, 178, 95, 0.14);
+  border: 2px solid var(--gold);
+  animation: callPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes callPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 178, 95, 0.45); }
+  50% { box-shadow: 0 0 0 16px rgba(217, 178, 95, 0); }
+}
+
+.call-avatar {
+  font-size: 38px;
+}
+
+.call-name {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.call-status {
+  font-size: 13px;
+  color: var(--gold-light);
+  margin-top: 4px;
+}
+
+.call-incoming-actions {
+  display: flex;
+  justify-content: space-around;
+  padding: 24px 10px 12px;
+}
+
+.call-incoming-actions.hidden, .call-active-body.hidden {
+  display: none;
+}
+
+.call-circle-btn {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s ease;
+}
+
+.call-circle-btn:active {
+  transform: scale(0.92);
+}
+
+.call-circle-btn.accept {
+  background: linear-gradient(135deg, #34d399, #10b981);
+  box-shadow: 0 10px 26px rgba(16, 185, 129, 0.45);
+}
+
+.call-circle-btn.decline {
+  background: linear-gradient(135deg, #f87171, #dc2626);
+  box-shadow: 0 10px 26px rgba(220, 38, 38, 0.45);
+}
+
+.call-active-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 10px;
+}
+
+.call-transcript {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Alarm & Stay-Awake Tap Arena */
+.alarm-arena {
+  position: relative;
+  height: 210px;
+  border-radius: 14px;
+  background: radial-gradient(circle at center, rgba(32, 24, 58, 0.92), rgba(14, 10, 28, 0.96));
+  border: 1.5px solid rgba(217, 178, 95, 0.45);
+  margin-bottom: 14px;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.tap-target {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid var(--gold-light);
+  background: linear-gradient(135deg, #f43f5e, #be123c);
+  color: #fff;
+  font-size: 26px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 6px 18px rgba(244, 63, 94, 0.45);
+  animation: msgPop 0.18s ease;
+}
+
+.tap-target.good {
+  background: linear-gradient(135deg, #e7c26f, #b88934);
+  box-shadow: 0 6px 18px rgba(217, 178, 95, 0.45);
+}
+
+.tap-target.bad {
+  background: linear-gradient(135deg, #475569, #1e293b);
+  border-color: #94a3b8;
+  box-shadow: none;
+}
+
 /* Ending Screen */
 #ending-screen {
   align-items: center;

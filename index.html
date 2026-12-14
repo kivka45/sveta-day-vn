@@ -48,7 +48,7 @@
               </button>
               <button id="btn-gallery-open" class="rofan-btn secondary">
                 <span>Галерея концовок</span>
-                <span id="gallery-count-badge" class="mini-badge">0/4</span>
+                <span id="gallery-count-badge" class="mini-badge">0/5</span>
               </button>
             </div>
 
@@ -186,6 +186,94 @@
         </div>
         <div id="tg-messages" class="tg-messages"></div>
         <div id="tg-replies" class="tg-replies"></div>
+      </div>
+    </div>
+
+    <!-- PHONE CALL FROM MOM OVERLAY -->
+    <div id="call-overlay" class="overlay hidden">
+      <div class="call-phone">
+        <div class="call-top">
+          <div class="call-pulse-ring">
+            <div class="call-avatar">💐</div>
+          </div>
+          <div id="call-name" class="call-name">Мама ❤️</div>
+          <div id="call-status" class="call-status">Входящий вызов...</div>
+        </div>
+
+        <div id="call-incoming-actions" class="call-incoming-actions">
+          <button id="call-btn-decline" class="call-circle-btn decline" title="Сбросить">📵</button>
+          <button id="call-btn-accept" class="call-circle-btn accept" title="Ответить">📞</button>
+        </div>
+
+        <div id="call-active-body" class="call-active-body hidden">
+          <div id="call-transcript" class="call-transcript"></div>
+          <div id="call-replies" class="tg-replies"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALARM MINI-GAME OVERLAY (Chapter 1) -->
+    <div id="alarm-overlay" class="overlay hidden">
+      <div class="ice-modal">
+        <div class="system-header">
+          <span class="system-tag">[ МИНИ-ИГРА: БУДИЛЬНИКИ ]</span>
+          <span id="alarm-timer" class="system-rank">7.0с</span>
+        </div>
+        <h3 class="system-title">Выключи все 5 утренних будильников!</h3>
+        <p class="ice-desc">
+          Они звенят со всех сторон! Быстро нажимай на красные будильники <strong>⏰</strong>, пока они не съели твою энергию!
+        </p>
+        <div id="alarm-arena" class="alarm-arena"></div>
+        <div class="ice-stability-row">
+          <span>Выключено:</span>
+          <span id="alarm-count" class="stat-val">0 / 5</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAY AWAKE MINI-GAME OVERLAY (Chapter 4) -->
+    <div id="awake-overlay" class="overlay hidden">
+      <div class="ice-modal">
+        <div class="system-header">
+          <span class="system-tag">[ МИНИ-ИГРА: НЕ УСНИ НА ПАРЕ ]</span>
+          <span id="awake-timer" class="system-rank">9.0с</span>
+        </div>
+        <h3 class="system-title">Лопай значки бодрости, чтобы не уснуть!</h3>
+        <p class="ice-desc">
+          Лектор говорит слишком убаюкивающе! Нажимай на <strong>☕ / ⚡</strong>, и не трогай <strong>💤</strong>!
+        </p>
+        <div id="awake-arena" class="alarm-arena"></div>
+        <div class="ice-stability-row">
+          <span>Бодрость:</span>
+          <div class="stat-track ice-hp-track">
+            <div id="awake-hp-fill" class="stat-fill energy" style="width: 70%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LAZAREV RHYTHM MINI-GAME OVERLAY (Chapter 7) -->
+    <div id="rhythm-overlay" class="overlay hidden">
+      <div class="ice-modal">
+        <div class="system-header">
+          <span class="system-tag">[ МИНИ-ИГРА: ХИТ ЛАЗАРЕВА ]</span>
+          <span id="rhythm-step" class="system-rank">НОТА 1/5</span>
+        </div>
+        <h3 class="system-title">Попади в ритм Сергея Лазарева!</h3>
+        <p class="ice-desc">
+          Нажимай <strong>«Подпеть! 🎤»</strong> (или <strong>Пробел</strong>), когда нота <strong>🎵</strong> окажется в золотой зоне!
+        </p>
+        <div class="ice-track">
+          <div class="ice-safe-zone"></div>
+          <div id="rhythm-marker" class="ice-marker" style="left: 10%">🎵</div>
+        </div>
+        <div class="ice-stability-row">
+          <span>Попаданий:</span>
+          <span id="rhythm-score" class="stat-val">0 / 5</span>
+        </div>
+        <div class="ice-controls">
+          <button id="rhythm-btn-hit" class="rofan-btn primary">Подпеть! (Пробел) 🎤</button>
+        </div>
       </div>
     </div>
 
