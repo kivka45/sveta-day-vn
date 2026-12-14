@@ -38,17 +38,21 @@
               <span class="gold-accent">быть Светой</span>
             </h1>
             <p class="subtitle">
-              Том 1. Ледяное проклятие, Железная карета и Ночной рейд в R.E.P.O.
+              Большое издание: 3 зимних дня • 15 глав • 9 мини-игр • Гололёд, Клуб Романтики, Валик и R.E.P.O.
             </p>
 
             <div class="title-actions">
+              <button id="btn-continue" class="rofan-btn primary hidden">
+                <span>Продолжить</span>
+                <span class="btn-arrow">▶</span>
+              </button>
               <button id="btn-start" class="rofan-btn primary">
-                <span>Начать день</span>
+                <span>Начать заново</span>
                 <span class="btn-arrow">✦</span>
               </button>
               <button id="btn-gallery-open" class="rofan-btn secondary">
                 <span>Галерея концовок</span>
-                <span id="gallery-count-badge" class="mini-badge">0/5</span>
+                <span id="gallery-count-badge" class="mini-badge">0/6</span>
               </button>
             </div>
 
@@ -360,6 +364,44 @@
             <div id="dodge-hp-fill" class="stat-fill kindness" style="width: 100%"></div>
           </div>
           <span id="dodge-cocoa" class="stat-val">☕ 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- AIM TRAINER MINI-GAME OVERLAY (Day 2: Valorant vs CS) -->
+    <div id="aim-overlay" class="overlay hidden">
+      <div class="ice-modal">
+        <div class="system-header">
+          <span class="system-tag">[ МИНИ-ИГРА: ВАЛИК VS КС ]</span>
+          <span id="aim-timer" class="system-rank">8.0с</span>
+        </div>
+        <h3 class="system-title">Докажи Саше и Владу, кто тут тащит!</h3>
+        <p class="ice-desc">
+          Быстро нажимай на мишени <strong>🎯</strong> (нужно минимум 8 попаданий за 8 секунд), чтобы закрыть спор про Валик и FACEIT!
+        </p>
+        <div id="aim-arena" class="alarm-arena"></div>
+        <div class="ice-stability-row">
+          <span>Хедшотов:</span>
+          <span id="aim-score" class="stat-val">0 / 8</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUSHI CATCH MINI-GAME OVERLAY (Day 2 Evening: Rolls!) -->
+    <div id="sushi-overlay" class="overlay hidden">
+      <div class="ice-modal">
+        <div class="system-header">
+          <span class="system-tag">[ МИНИ-ИГРА: ВКУСНЫЕ РОЛЛЫ ]</span>
+          <span id="sushi-timer" class="system-rank">9.0с</span>
+        </div>
+        <h3 class="system-title">Собери идеальный сет роллов!</h3>
+        <p class="ice-desc">
+          Нажимай на свежие роллы <strong>🍣 / 🍙</strong> (+1) и не трогай жгучий васаби <strong>🌶️</strong> (-1)!
+        </p>
+        <div id="sushi-arena" class="alarm-arena"></div>
+        <div class="ice-stability-row">
+          <span>Собрано роллов:</span>
+          <span id="sushi-score" class="stat-val">0 / 7</span>
         </div>
       </div>
     </div>

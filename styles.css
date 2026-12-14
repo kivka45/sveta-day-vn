@@ -220,6 +220,10 @@ html, body {
   border: 1px solid transparent;
 }
 
+.rofan-btn.hidden {
+  display: none;
+}
+
 .rofan-btn.small {
   padding: 10px 20px;
   font-size: 13px;

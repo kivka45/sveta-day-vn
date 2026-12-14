@@ -1,6 +1,7 @@
 // Visual Novel Engine for "Как хорошо и удобно быть Светой"
 (() => {
-  const STORAGE_KEY = 'sveta_vn_unlocked_endings_v1';
+  const STORAGE_KEY = 'sveta_vn_unlocked_endings_v2';
+  const SAVE_KEY = 'sveta_vn_autosave_v2';
 
   const state = {
     nodeIndex: 0,
@@ -82,6 +83,15 @@
     rhythmMarker: $('rhythm-marker'),
     rhythmScore: $('rhythm-score'),
     rhythmBtnHit: $('rhythm-btn-hit'),
+    aimOverlay: $('aim-overlay'),
+    aimTimer: $('aim-timer'),
+    aimArena: $('aim-arena'),
+    aimScore: $('aim-score'),
+    sushiOverlay: $('sushi-overlay'),
+    sushiTimer: $('sushi-timer'),
+    sushiArena: $('sushi-arena'),
+    sushiScore: $('sushi-score'),
+    btnContinue: $('btn-continue'),
     iceOverlay: $('ice-overlay'),
     iceTimer: $('ice-timer'),
     iceMarker: $('ice-marker'),
@@ -191,6 +201,38 @@
   function updateGalleryBadge() {
     const count = getUnlockedEndings().length;
     el.galleryCountBadge.textContent = `${count}/${STORY.endings.length}`;
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        nodeIndex: state.nodeIndex,
+        stats: state.stats,
+        flags: state.flags,
+        pill: el.chapterPill.textContent,
+        location: el.locationPill.textContent
+      }));
+    } catch {}
+  }
+
+  function clearSave() {
+    try { localStorage.removeItem(SAVE_KEY); } catch {}
+    updateContinueBtn();
+  }
+
+  function updateContinueBtn() {
+    if (!el.btnContinue) return;
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data && data.nodeIndex > 0 && data.nodeIndex < STORY.nodes.length - 1) {
+          el.btnContinue.classList.remove('hidden');
+          return;
+        }
+      }
+    } catch {}
+    el.btnContinue.classList.add('hidden');
   }
 
   function openGallery() {
@@ -881,6 +923,172 @@
     rafId = requestAnimationFrame(loop);
   }
 
+  // ==================== MINI-GAME: AIM TRAINER (VALORANT VS CS) ====================
+  function runAimMinigame() {
+    state.waitingOverlay = true;
+    el.aimOverlay.classList.remove('hidden');
+
+    const goal = 8;
+    let score = 0;
+    let timeLeft = 8.0;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    function spawnTarget() {
+      el.aimArena.innerHTML = '';
+      if (score >= goal) {
+        finish(true);
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.className = 'tap-target';
+      btn.textContent = '🎯';
+      btn.style.left = `${14 + Math.random() * 72}%`;
+      btn.style.top = `${18 + Math.random() * 64}%`;
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        if (finished) return;
+        SoundFX.choice();
+        score += 1;
+        el.aimScore.textContent = `${score} / ${goal}`;
+        spawnTarget();
+      };
+      el.aimArena.appendChild(btn);
+    }
+
+    function finish(won) {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      el.aimArena.innerHTML = '';
+      el.aimOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (won) {
+        applyEffects({ energy: 10, villainess: 12 });
+        state.flags.aimGod = true;
+        showLine({
+          sprite: 'assets/sprites/sveta_home_neutral.png',
+          npc: { avatar: '💙', name: 'Саша', sub: 'В шоке' },
+          speaker: 'Саша',
+          text: 'ОГО!! Все 8 хэдшотов подряд!! Ладно, признаю — с таким аимом ты и в Валике, и на FACEIT в КС всех разнесёшь!'
+        });
+      } else {
+        applyEffects({ energy: -8, villainess: -6 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_shock.png',
+          npc: { avatar: '🎧', name: 'Влад', sub: 'Угарает' },
+          speaker: 'Влад',
+          text: `Ахаха, ${score} из ${goal}! Всё, Света, официальный приговор — сегодня идём тренировать стрельбу, а не спорить про Валик!`
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      timeLeft = Math.max(0, timeLeft - dt);
+      el.aimTimer.textContent = `${timeLeft.toFixed(1)}с`;
+      if (timeLeft <= 0) {
+        finish(false);
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    el.aimScore.textContent = `0 / ${goal}`;
+    spawnTarget();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== MINI-GAME: SUSHI ROLLS CATCH ====================
+  function runSushiMinigame() {
+    state.waitingOverlay = true;
+    el.sushiOverlay.classList.remove('hidden');
+
+    const goal = 7;
+    let score = 0;
+    let timeLeft = 9.0;
+    let spawnTimer = 0.1;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    el.sushiArena.innerHTML = '';
+
+    function spawnRoll() {
+      const isGood = Math.random() < 0.72;
+      const btn = document.createElement('button');
+      btn.className = `tap-target ${isGood ? 'good' : 'bad'}`;
+      btn.textContent = isGood ? (Math.random() < 0.5 ? '🍣' : '🍙') : '🌶️';
+      btn.style.left = `${14 + Math.random() * 72}%`;
+      btn.style.top = `${18 + Math.random() * 64}%`;
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        if (finished) return;
+        if (isGood) {
+          SoundFX.choice();
+          score += 1;
+        } else {
+          SoundFX.slip();
+          score = Math.max(0, score - 1);
+        }
+        el.sushiScore.textContent = `${score} / ${goal}`;
+        btn.remove();
+        if (score >= goal) finish(true);
+      };
+      el.sushiArena.appendChild(btn);
+      setTimeout(() => btn.remove(), 1450);
+    }
+
+    function finish(won) {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      el.sushiArena.innerHTML = '';
+      el.sushiOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (won) {
+        applyEffects({ energy: 14, kindness: 8 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_happy.png',
+          npc: { avatar: '💙', name: 'Саша', sub: 'Довольный' },
+          speaker: 'Саша',
+          text: 'Идеальный сет роллов собран! И Филадельфия, и запечённые, и ни грамма лишнего васаби — сейчас будем вкусно кушать!'
+        });
+      } else {
+        applyEffects({ energy: 4, villainess: -6 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_happy.png',
+          speaker: 'Света',
+          text: `Собрала ${score} роллов — зато чуть не схватила ложку васаби! Всё равно роллы — это лучшее изобретение человечества.`
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      timeLeft = Math.max(0, timeLeft - dt);
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnRoll();
+        spawnTimer = 0.52;
+      }
+      el.sushiTimer.textContent = `${timeLeft.toFixed(1)}с`;
+      if (timeLeft <= 0) {
+        finish(score >= goal);
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    el.sushiScore.textContent = `0 / ${goal}`;
+    rafId = requestAnimationFrame(loop);
+  }
+
   // ==================== ANTI-ICE MINI-GAME 2: TILES ====================
   function runTilesMinigame() {
     state.waitingOverlay = true;
@@ -1329,6 +1537,172 @@
     }
 
     updateLabels();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== MINI-GAME: AIM TRAINER (VALORANT VS CS) ====================
+  function runAimMinigame() {
+    state.waitingOverlay = true;
+    el.aimOverlay.classList.remove('hidden');
+
+    const goal = 8;
+    let score = 0;
+    let timeLeft = 8.0;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    function spawnTarget() {
+      el.aimArena.innerHTML = '';
+      if (score >= goal) {
+        finish(true);
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.className = 'tap-target';
+      btn.textContent = '🎯';
+      btn.style.left = `${14 + Math.random() * 72}%`;
+      btn.style.top = `${18 + Math.random() * 64}%`;
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        if (finished) return;
+        SoundFX.choice();
+        score += 1;
+        el.aimScore.textContent = `${score} / ${goal}`;
+        spawnTarget();
+      };
+      el.aimArena.appendChild(btn);
+    }
+
+    function finish(won) {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      el.aimArena.innerHTML = '';
+      el.aimOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (won) {
+        applyEffects({ energy: 10, villainess: 12 });
+        state.flags.aimGod = true;
+        showLine({
+          sprite: 'assets/sprites/sveta_home_neutral.png',
+          npc: { avatar: '💙', name: 'Саша', sub: 'В шоке' },
+          speaker: 'Саша',
+          text: 'ОГО!! Все 8 хэдшотов подряд!! Ладно, признаю — с таким аимом ты и в Валике, и на FACEIT в КС всех разнесёшь!'
+        });
+      } else {
+        applyEffects({ energy: -8, villainess: -6 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_shock.png',
+          npc: { avatar: '🎧', name: 'Влад', sub: 'Угарает' },
+          speaker: 'Влад',
+          text: `Ахаха, ${score} из ${goal}! Всё, Света, официальный приговор — сегодня идём тренировать стрельбу, а не спорить про Валик!`
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      timeLeft = Math.max(0, timeLeft - dt);
+      el.aimTimer.textContent = `${timeLeft.toFixed(1)}с`;
+      if (timeLeft <= 0) {
+        finish(false);
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    el.aimScore.textContent = `0 / ${goal}`;
+    spawnTarget();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== MINI-GAME: SUSHI ROLLS CATCH ====================
+  function runSushiMinigame() {
+    state.waitingOverlay = true;
+    el.sushiOverlay.classList.remove('hidden');
+
+    const goal = 7;
+    let score = 0;
+    let timeLeft = 9.0;
+    let spawnTimer = 0.1;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    el.sushiArena.innerHTML = '';
+
+    function spawnRoll() {
+      const isGood = Math.random() < 0.72;
+      const btn = document.createElement('button');
+      btn.className = `tap-target ${isGood ? 'good' : 'bad'}`;
+      btn.textContent = isGood ? (Math.random() < 0.5 ? '🍣' : '🍙') : '🌶️';
+      btn.style.left = `${14 + Math.random() * 72}%`;
+      btn.style.top = `${18 + Math.random() * 64}%`;
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        if (finished) return;
+        if (isGood) {
+          SoundFX.choice();
+          score += 1;
+        } else {
+          SoundFX.slip();
+          score = Math.max(0, score - 1);
+        }
+        el.sushiScore.textContent = `${score} / ${goal}`;
+        btn.remove();
+        if (score >= goal) finish(true);
+      };
+      el.sushiArena.appendChild(btn);
+      setTimeout(() => btn.remove(), 1450);
+    }
+
+    function finish(won) {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      el.sushiArena.innerHTML = '';
+      el.sushiOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (won) {
+        applyEffects({ energy: 14, kindness: 8 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_happy.png',
+          npc: { avatar: '💙', name: 'Саша', sub: 'Довольный' },
+          speaker: 'Саша',
+          text: 'Идеальный сет роллов собран! И Филадельфия, и запечённые, и ни грамма лишнего васаби — сейчас будем вкусно кушать!'
+        });
+      } else {
+        applyEffects({ energy: 4, villainess: -6 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_happy.png',
+          speaker: 'Света',
+          text: `Собрала ${score} роллов — зато чуть не схватила ложку васаби! Всё равно роллы — это лучшее изобретение человечества.`
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      timeLeft = Math.max(0, timeLeft - dt);
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnRoll();
+        spawnTimer = 0.52;
+      }
+      el.sushiTimer.textContent = `${timeLeft.toFixed(1)}с`;
+      if (timeLeft <= 0) {
+        finish(score >= goal);
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    el.sushiScore.textContent = `0 / ${goal}`;
     rafId = requestAnimationFrame(loop);
   }
 
@@ -1805,6 +2179,172 @@
     rafId = requestAnimationFrame(loop);
   }
 
+  // ==================== MINI-GAME: AIM TRAINER (VALORANT VS CS) ====================
+  function runAimMinigame() {
+    state.waitingOverlay = true;
+    el.aimOverlay.classList.remove('hidden');
+
+    const goal = 8;
+    let score = 0;
+    let timeLeft = 8.0;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    function spawnTarget() {
+      el.aimArena.innerHTML = '';
+      if (score >= goal) {
+        finish(true);
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.className = 'tap-target';
+      btn.textContent = '🎯';
+      btn.style.left = `${14 + Math.random() * 72}%`;
+      btn.style.top = `${18 + Math.random() * 64}%`;
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        if (finished) return;
+        SoundFX.choice();
+        score += 1;
+        el.aimScore.textContent = `${score} / ${goal}`;
+        spawnTarget();
+      };
+      el.aimArena.appendChild(btn);
+    }
+
+    function finish(won) {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      el.aimArena.innerHTML = '';
+      el.aimOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (won) {
+        applyEffects({ energy: 10, villainess: 12 });
+        state.flags.aimGod = true;
+        showLine({
+          sprite: 'assets/sprites/sveta_home_neutral.png',
+          npc: { avatar: '💙', name: 'Саша', sub: 'В шоке' },
+          speaker: 'Саша',
+          text: 'ОГО!! Все 8 хэдшотов подряд!! Ладно, признаю — с таким аимом ты и в Валике, и на FACEIT в КС всех разнесёшь!'
+        });
+      } else {
+        applyEffects({ energy: -8, villainess: -6 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_shock.png',
+          npc: { avatar: '🎧', name: 'Влад', sub: 'Угарает' },
+          speaker: 'Влад',
+          text: `Ахаха, ${score} из ${goal}! Всё, Света, официальный приговор — сегодня идём тренировать стрельбу, а не спорить про Валик!`
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      timeLeft = Math.max(0, timeLeft - dt);
+      el.aimTimer.textContent = `${timeLeft.toFixed(1)}с`;
+      if (timeLeft <= 0) {
+        finish(false);
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    el.aimScore.textContent = `0 / ${goal}`;
+    spawnTarget();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== MINI-GAME: SUSHI ROLLS CATCH ====================
+  function runSushiMinigame() {
+    state.waitingOverlay = true;
+    el.sushiOverlay.classList.remove('hidden');
+
+    const goal = 7;
+    let score = 0;
+    let timeLeft = 9.0;
+    let spawnTimer = 0.1;
+    let finished = false;
+    let lastTs = performance.now();
+    let rafId = null;
+
+    el.sushiArena.innerHTML = '';
+
+    function spawnRoll() {
+      const isGood = Math.random() < 0.72;
+      const btn = document.createElement('button');
+      btn.className = `tap-target ${isGood ? 'good' : 'bad'}`;
+      btn.textContent = isGood ? (Math.random() < 0.5 ? '🍣' : '🍙') : '🌶️';
+      btn.style.left = `${14 + Math.random() * 72}%`;
+      btn.style.top = `${18 + Math.random() * 64}%`;
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        if (finished) return;
+        if (isGood) {
+          SoundFX.choice();
+          score += 1;
+        } else {
+          SoundFX.slip();
+          score = Math.max(0, score - 1);
+        }
+        el.sushiScore.textContent = `${score} / ${goal}`;
+        btn.remove();
+        if (score >= goal) finish(true);
+      };
+      el.sushiArena.appendChild(btn);
+      setTimeout(() => btn.remove(), 1450);
+    }
+
+    function finish(won) {
+      finished = true;
+      cancelAnimationFrame(rafId);
+      el.sushiArena.innerHTML = '';
+      el.sushiOverlay.classList.add('hidden');
+      state.waitingOverlay = false;
+
+      if (won) {
+        applyEffects({ energy: 14, kindness: 8 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_happy.png',
+          npc: { avatar: '💙', name: 'Саша', sub: 'Довольный' },
+          speaker: 'Саша',
+          text: 'Идеальный сет роллов собран! И Филадельфия, и запечённые, и ни грамма лишнего васаби — сейчас будем вкусно кушать!'
+        });
+      } else {
+        applyEffects({ energy: 4, villainess: -6 });
+        showLine({
+          sprite: 'assets/sprites/sveta_home_happy.png',
+          speaker: 'Света',
+          text: `Собрала ${score} роллов — зато чуть не схватила ложку васаби! Всё равно роллы — это лучшее изобретение человечества.`
+        });
+      }
+    }
+
+    function loop(now) {
+      if (finished) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      timeLeft = Math.max(0, timeLeft - dt);
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnRoll();
+        spawnTimer = 0.52;
+      }
+      el.sushiTimer.textContent = `${timeLeft.toFixed(1)}с`;
+      if (timeLeft <= 0) {
+        finish(score >= goal);
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    el.sushiScore.textContent = `0 / ${goal}`;
+    rafId = requestAnimationFrame(loop);
+  }
+
   function runRepoMinigame() {
     state.waitingOverlay = true;
     el.repoOverlay.classList.remove('hidden');
@@ -1939,13 +2479,16 @@
       // Ending 5: Cozy Blanket / Exhausted
       chosen = STORY.endings[4];
     } else if (energy >= 62 && villainess >= 62 && kindness >= 62 && (maxStat - minStat <= 14)) {
-      // Ending 4: True Balanced Ending (requires balancing all 3 stats!)
+      // Ending 4: True Balanced Ending
       chosen = STORY.endings[3];
+    } else if (state.flags.romanceClub && villainess >= 58 && kindness >= 52) {
+      // Ending 6: Romance Club & 62 Manhwa Queen
+      chosen = STORY.endings[5];
     } else if (
       (energy > villainess && energy > kindness) ||
-      (state.flags.clutch && energy >= villainess - 4 && energy >= kindness - 4)
+      ((state.flags.clutch || state.flags.aimGod) && energy >= villainess - 4 && energy >= kindness - 4)
     ) {
-      // Ending 3: R.E.P.O. Gamer Legend
+      // Ending 3: R.E.P.O. / Valorant Gamer Legend
       chosen = STORY.endings[2];
     } else if (villainess > kindness || (villainess === kindness && state.flags.boss)) {
       // Ending 1: Villainess Chic
@@ -1955,6 +2498,7 @@
       chosen = STORY.endings[1];
     }
 
+    clearSave();
     unlockEnding(chosen.id);
     el.endingSprite.src = chosen.sprite;
     el.endingBadge.textContent = chosen.badge;
@@ -2003,6 +2547,12 @@
       case 'minigame_rhythm':
         runRhythmMinigame();
         break;
+      case 'minigame_aim':
+        runAimMinigame();
+        break;
+      case 'minigame_sushi':
+        runSushiMinigame();
+        break;
       case 'minigame_ice':
         runIceMinigame();
         break;
@@ -2023,6 +2573,7 @@
 
   function nextNode() {
     state.nodeIndex += 1;
+    saveProgress();
     runCurrentNode();
   }
 
@@ -2052,8 +2603,39 @@
     runCurrentNode();
   }
 
+  function continueGame() {
+    try {
+      const data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (!data) return startGame();
+      SoundFX.choice();
+      state.nodeIndex = data.nodeIndex || 0;
+      state.stats = data.stats || { energy: 50, villainess: 40, kindness: 40 };
+      state.flags = data.flags || {};
+      state.waitingChoice = false;
+      state.waitingOverlay = false;
+      el.choicesContainer.classList.add('hidden');
+      el.titleScreen.classList.remove('active');
+      el.endingScreen.classList.remove('active');
+      el.playScreen.classList.add('active');
+      if (data.pill) el.chapterPill.textContent = data.pill;
+      if (data.location) el.locationPill.textContent = data.location;
+      renderStats();
+      // Find last background before nodeIndex
+      for (let i = state.nodeIndex; i >= 0; i--) {
+        if (STORY.nodes[i] && STORY.nodes[i].bg) {
+          setBackground(STORY.nodes[i].bg);
+          break;
+        }
+      }
+      runCurrentNode();
+    } catch {
+      startGame();
+    }
+  }
+
   // ==================== EVENTS ====================
   el.btnStart.addEventListener('click', startGame);
+  if (el.btnContinue) el.btnContinue.addEventListener('click', continueGame);
   el.btnReplay.addEventListener('click', startGame);
   el.btnGalleryOpen.addEventListener('click', openGallery);
   el.btnEndingGallery.addEventListener('click', openGallery);
@@ -2069,6 +2651,8 @@
   });
   el.btnMenu.addEventListener('click', () => {
     SoundFX.click();
+    saveProgress();
+    updateContinueBtn();
     el.playScreen.classList.remove('active');
     el.titleScreen.classList.add('active');
   });
@@ -2101,5 +2685,6 @@
   // Init
   setBackground('assets/bg/bg_winter_street.png');
   updateGalleryBadge();
+  updateContinueBtn();
   initSnow();
 })();
